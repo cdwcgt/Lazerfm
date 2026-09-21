@@ -2,6 +2,9 @@
 
 this is a plugin for [osu!lazer](https://github.com/ppy/osu), It cab connects lazer to your [LastFM](https://www.last.fm/) account.
 
+> [!CAUTION]
+>
+> According to [Cai1Hsu/osu-plugins](https://github.com/Cai1Hsu/osu-plugins/issues/93) and [ppy/osu](https://github.com/ppy/osu/issues/37540), using this type of ruleset plugin when connecting to the official osu! servers may result in your account being **banned**.
 
 
 ## How to use it

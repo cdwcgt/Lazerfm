@@ -1,7 +1,6 @@
 ﻿using osu.Framework.Allocation;
 using osu.Framework.Graphics;
 using osu.Framework.Graphics.Containers;
-using osu.Framework.Localisation;
 using osu.Game.Graphics;
 using osu.Game.Graphics.Sprites;
 using osu.Game.Overlays.Settings;
@@ -13,7 +12,6 @@ namespace osu.Game.Rulesets.Lazerfm.UI
     {
         private OsuSpriteText userInfoText = null!;
         private SettingsButton loginButton = null!;
-        protected override LocalisableString Header => "Lazerfm";
 
         [Resolved]
         private LastfmAPI lastfmAPI { get; set; } = null!;
