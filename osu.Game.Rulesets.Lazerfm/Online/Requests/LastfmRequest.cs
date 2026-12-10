@@ -14,6 +14,8 @@ namespace osu.Game.Rulesets.Lazerfm.Online.Requests
 
         public virtual bool RequiresSignature => true;
 
+        public virtual bool RequiresSession => true;
+
         public readonly Dictionary<string, string> Parameters = new();
 
         public ResponseError? Error;
@@ -23,15 +25,27 @@ namespace osu.Game.Rulesets.Lazerfm.Online.Requests
             Url = $"{BaseUrl}";
             Parameters.Add("method", MethodName);
 
-            Failed += _ =>
-            {
-                string? response = GetResponseString();
+            Failed += _ => readApiError();
+            Finished += readApiError;
+        }
 
-                if (!string.IsNullOrEmpty(response))
-                {
-                    Error = JsonConvert.DeserializeObject<ResponseError>(response);
-                }
-            };
+        private void readApiError()
+        {
+            string? response = GetResponseString();
+            if (string.IsNullOrEmpty(response))
+                return;
+
+            try
+            {
+                // A Last.fm API error can be returned with an HTTP success status.
+                var error = JsonConvert.DeserializeObject<ResponseError>(response);
+                if (error != null && (int)error.Error != 0)
+                    Error = error;
+            }
+            catch (JsonException)
+            {
+                // A proxy or transient failure may return a non-JSON response.
+            }
         }
 
         protected override void PrePerform()

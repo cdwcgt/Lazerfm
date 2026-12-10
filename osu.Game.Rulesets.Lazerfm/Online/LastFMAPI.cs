@@ -35,9 +35,12 @@ namespace osu.Game.Rulesets.Lazerfm.Online
 
         public Bindable<bool> IsLoggedIn { get; } = new Bindable<bool>();
 
+        public bool SessionExpired { get; private set; }
+
         [BackgroundDependencyLoader]
         private void load()
         {
+            realmConfig.BindWith(LazerfmSettings.LastFmUsername, username);
             realmConfig.BindWith(LazerfmSettings.LastFmSessionToken, sessionKey);
 
             sessionKey.BindValueChanged(s =>
@@ -50,9 +53,6 @@ namespace osu.Game.Rulesets.Lazerfm.Online
 
                 IsLoggedIn.Value = true;
             }, true);
-
-            checkLoginStatus();
-            Scheduler.AddDelayed(checkLoginStatus, 500000, true);
         }
 
         public void Login()
@@ -68,31 +68,13 @@ namespace osu.Game.Rulesets.Lazerfm.Online
             PerformAsync(request);
         }
 
-        public void Logout()
+        public void Logout() => clearSession(expired: false);
+
+        private void clearSession(bool expired)
         {
+            SessionExpired = expired;
             username.Value = string.Empty;
             sessionKey.Value = string.Empty;
-        }
-
-        private void checkLoginStatus()
-        {
-            if (!IsLoggedIn.Value)
-                return;
-
-            var request = new UserGetInfo();
-
-            request.Failed += e =>
-            {
-                if (request.Error != null)
-                    Logout();
-            };
-
-            request.Finished += () =>
-            {
-                username.Value = request.ResponseObject.User.Name;
-            };
-
-            PerformAsync(request, false);
         }
 
         public Task<T> PerformAsync<T>(LastfmRequest<T> request, bool logWhenFail = true) =>
@@ -111,6 +93,7 @@ namespace osu.Game.Rulesets.Lazerfm.Online
 
                 if (request.Completed && request.Error == null)
                 {
+                    SessionExpired = false;
                     username.Value = request.ResponseObject.SessionToken.Name;
                     sessionKey.Value = request.ResponseObject.SessionToken.Key;
                     waitForSessionTokenDelegate?.Cancel();
@@ -120,7 +103,8 @@ namespace osu.Game.Rulesets.Lazerfm.Online
 
         public T Perform<T>(LastfmRequest<T> request, bool logWhenFail = true)
         {
-            AddRequiredRequestParams(request.Parameters, request.MethodName, sessionKey.Value, request.RequiresSignature);
+            string requestSession = request.RequiresSession ? sessionKey.Value : string.Empty;
+            AddRequiredRequestParams(request.Parameters, request.MethodName, requestSession, request.RequiresSignature);
 
             try
             {
@@ -132,6 +116,20 @@ namespace osu.Game.Rulesets.Lazerfm.Online
                 {
                     Logger.Log($"Failed to send lastfm request, error code {request.Error.Error}, {request.Error.Message}", LoggingTarget.Network, LogLevel.Error);
                 }
+            }
+
+            const int invalid_session_key = 9;
+
+            if (request.Error is { } error && (int)error.Error == invalid_session_key &&
+                request.RequiresSession &&
+                !string.IsNullOrEmpty(requestSession))
+            {
+                Scheduler.Add(() =>
+                {
+                    // A completed request may belong to a session that was already replaced.
+                    if (sessionKey.Value == requestSession)
+                        clearSession(expired: true);
+                });
             }
 
             return request.ResponseObject;

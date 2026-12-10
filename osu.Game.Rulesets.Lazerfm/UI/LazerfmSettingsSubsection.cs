@@ -47,14 +47,14 @@ namespace osu.Game.Rulesets.Lazerfm.UI
             {
                 if (s.NewValue)
                 {
-                    userInfoText.Text = $"Logged in as {lastfmAPI.Username.Value}.";
+                    userInfoText.Text = string.IsNullOrEmpty(lastfmAPI.Username.Value) ? "Connected to Last.fm." : $"Logged in as {lastfmAPI.Username.Value}.";
                     userInfoText.Colour = colour.Green;
                     loginButton.Text = "Logout";
                     loginButton.Action = () => lastfmAPI.Logout();
                 }
                 else
                 {
-                    userInfoText.Text = "You have not login yet.";
+                    userInfoText.Text = lastfmAPI.SessionExpired ? "Last.fm session expired. Log in again." : "Not logged in to Last.fm.";
                     userInfoText.Colour = colour.Red;
                     loginButton.Text = "Login to lastfm";
                     loginButton.Action = () => lastfmAPI.Login();

@@ -16,17 +16,13 @@ namespace osu.Game.Rulesets.Lazerfm.Configuration
         {
             base.InitialiseDefaults();
             SetDefault(LazerfmSettings.LastFmSessionToken, string.Empty);
+            SetDefault(LazerfmSettings.LastFmUsername, string.Empty);
         }
     }
 
     public enum LazerfmSettings
     {
         LastFmSessionToken,
-
-        #region Remove Next Release
-
         LastFmUsername
-
-        #endregion
     }
 }
