@@ -61,8 +61,11 @@ namespace osu.Game.Rulesets.Lazerfm.Online
 
             request.Finished += () =>
             {
-                game?.OpenUrlExternally($"https://www.last.fm/api/auth/?api_key={api_key}&token={request.ResponseObject.Token}");
-                waitForSessionToken(request.ResponseObject.Token);
+                Scheduler.Add(() =>
+                {
+                    game?.OpenUrlExternally($"https://www.last.fm/api/auth/?api_key={api_key}&token={request.ResponseObject.Token}");
+                    waitForSessionToken(request.ResponseObject.Token);
+                });
             };
 
             PerformAsync(request);
@@ -81,10 +84,12 @@ namespace osu.Game.Rulesets.Lazerfm.Online
             Task.Factory.StartNew(() => Perform(request, logWhenFail));
 
         private ScheduledDelegate? waitForSessionTokenDelegate;
+        private int waitForSessionTokenTimeoutCount;
 
         private void waitForSessionToken(string token)
         {
             waitForSessionTokenDelegate?.Cancel();
+            waitForSessionTokenTimeoutCount = 0;
 
             waitForSessionTokenDelegate = Scheduler.AddDelayed(() =>
             {
@@ -96,6 +101,14 @@ namespace osu.Game.Rulesets.Lazerfm.Online
                     SessionExpired = false;
                     username.Value = request.ResponseObject.SessionToken.Name;
                     sessionKey.Value = request.ResponseObject.SessionToken.Key;
+                    waitForSessionTokenDelegate?.Cancel();
+                    return;
+                }
+
+                waitForSessionTokenTimeoutCount++;
+
+                if (waitForSessionTokenTimeoutCount >= 120)
+                {
                     waitForSessionTokenDelegate?.Cancel();
                 }
             }, 1000, true);
